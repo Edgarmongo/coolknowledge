@@ -247,6 +247,7 @@
 
 - **本专题深挖子笔记**（自底向上）：[12.0 分层模型总纲](12.0-network-layering-model.md) · [12.1 物理与硬件](12.1-physical-hardware.md) · [12.2 互连与路由](12.2-interconnect-routing.md) · [12.3 传输层](12.3-transport-deepdive.md) · [12.4 HTTP 协议族](12.4-http-protocol-family.md) · [12.5 DNS 与 CDN](12.5-dns-cdn.md) · [12.6 应用层工程落地](12.6-app-layer-networking.md) · [12.7 AI 数据中心网络](12.7-ai-datacenter-network.md) · [12.8 可编程与观测](12.8-programmability-observability.md)
 - [10-os-research-map.md](10-os-research-map.md)：namespace、cgroup、内核协议栈与 eBPF 的 OS 底层
+- [10.6-network-stack-deep-dive.md](10.6-network-stack-deep-dive.md)：socket/fd/内核/协议栈/网卡/内存六者关系（OS 视角的网络栈深挖）
 - [11-kubernetes-ecosystem-stack.md](11-kubernetes-ecosystem-stack.md)：CNI（Cilium/Calico）、Service/Ingress、K8s 网络
 - [07-java-to-ai-orchestrator.md](07-java-to-ai-orchestrator.md)：超时、重试、幂等与工具治理
 - [08-ai-production-code.md](08-ai-production-code.md)：写操作闸门与校验

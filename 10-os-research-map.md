@@ -10,6 +10,7 @@
 > - [10.1 进程线程与调度](10.1-process-thread-scheduler.md)：上下文切换、CFS、NUMA、尾延迟
 > - [10.2 虚拟内存与内存管理](10.2-virtual-memory.md)：页表/TLB/缺页、JVM 堆 vs 进程内存、容器 OOM
 > - [10.3 隔离与安全](10.3-isolation-security.md)：namespace/cgroup/seccomp/沙箱、Agent 沙箱权限
+> - [10.6 网络栈深挖](10.6-network-stack-deep-dive.md)：socket/fd/内核/协议栈/网卡/内存六者关系
 > - [10.4 存储与 I/O](10.4-storage-io.md)：页缓存/fsync/零拷贝/io_uring、Java NIO
 > - [10.4 I/O 系统技术点深挖](10.4-io-system-deep-dive.md)：五层流水线 + 五种 I/O 模型 + VFS（I/O 系统"流水线"本身）
 > - [10.5 中间件到 Linux 底层](10.5-middleware-to-linux.md)：Java/Redis/MySQL/Netty/Kafka/Tomcat 归位到三个 Linux 机制（epoll / 页缓存零拷贝 / 线程 futex）
@@ -233,7 +234,7 @@ I/O 系统（内核里的一大套机制）
 
 **关系本质**：不是平级关系，而是 **fd ⊂ I/O 系统**——fd 只是 I/O 系统暴露给你的那个**最外层接口**。
 
-> 专项展开：I/O 系统的五层流水线、五种 I/O 模型、VFS 三对象，见 [10.4-io-system-deep-dive.md](10.4-io-system-deep-dive.md)。
+> 专项展开：I/O 系统的五层流水线、五种 I/O 模型、VFS 三对象，见 [10.4-io-system-deep-dive.md](10.4-io-system-deep-dive.md)。网络方向的同构（socket/fd/协议栈/网卡/内存），见 [10.6-network-stack-deep-dive.md](10.6-network-stack-deep-dive.md)。
 
 ---
 
@@ -245,7 +246,7 @@ I/O 系统（内核里的一大套机制）
 | 虚拟内存 | 一份内存怎么让多个程序互不干扰？ | 分页、页表、TLB、缺页、写时复制、mmap、大页、分配器 | 内存超卖与回收、分层内存、CXL 解耦、GPU 统一内存 |
 | 文件与存储 | 持久化怎么组织、崩溃后怎么还一致？ | inode、目录、日志 / 日志结构（ext4/XFS/ZFS/Btrfs）、页缓存、fsync | NVMe/ZNS、持久内存文件系统、崩溃一致性、原子写 |
 | 设备与 I/O | 慢设备怎么不拖死 CPU？ | 中断、DMA、驱动模型、块层、零拷贝、异步 I/O、io_uring | 高吞吐低延迟新栈、用户态驱动、计算存储 |
-| 网络栈 | socket 底下发生了什么？ | 内核 TCP/IP、epoll、零拷贝、缓冲区 | 内核旁路（DPDK）、RDMA、eBPF/XDP、可编程网络 |
+| 网络栈 | socket 底下发生了什么？ | 内核 TCP/IP、epoll、零拷贝、缓冲区 | 内核旁路（DPDK）、RDMA、eBPF/XDP、可编程网络（见 [10.6 网络栈深挖](10.6-network-stack-deep-dive.md)） |
 | 隔离与安全 | 凭什么相信陌生人写的程序？ | 权限/能力、namespace、seccomp、SELinux、沙箱、TEE | 机密计算、微内核隔离、侧信道、内核内存安全（Rust） |
 
 ### 1.5 基础底座：用户态 / 内核态 / 硬件三层协作（syscall + 中断 + DMA）
@@ -441,7 +442,7 @@ DMA 发中断（通知 CPU「搬完了」）
 
 ## 相关笔记
 
-- **本专题子笔记**：[10.0 计算机组成结构](10.0-computer-architecture.md) · [10.1 进程线程调度](10.1-process-thread-scheduler.md) · [10.2 虚拟内存](10.2-virtual-memory.md) · [10.3 隔离与安全](10.3-isolation-security.md) · [10.4 存储与 I/O](10.4-storage-io.md) · [10.5 中间件到 Linux 底层](10.5-middleware-to-linux.md) · [10.7 PyTorch 必学技术点](10.7-pytorch-core.md) · [10.8 vLLM 必掌握技术点](10.8-vllm-core.md) · [10.9 CUDA 必掌握技术点](10.9-cuda-core.md) · [10.10 Triton 必掌握技术点](10.10-triton-core.md)
+- **本专题子笔记**：[10.0 计算机组成结构](10.0-computer-architecture.md) · [10.1 进程线程调度](10.1-process-thread-scheduler.md) · [10.2 虚拟内存](10.2-virtual-memory.md) · [10.3 隔离与安全](10.3-isolation-security.md) · [10.4 存储与 I/O](10.4-storage-io.md) · [10.5 中间件到 Linux 底层](10.5-middleware-to-linux.md) · [10.6 网络栈深挖](10.6-network-stack-deep-dive.md) · [10.7 PyTorch 必学技术点](10.7-pytorch-core.md) · [10.8 vLLM 必掌握技术点](10.8-vllm-core.md) · [10.9 CUDA 必掌握技术点](10.9-cuda-core.md) · [10.10 Triton 必掌握技术点](10.10-triton-core.md)
 - [09-database-catalog.md](09-database-catalog.md)：数据存储侧的选型地图
 - [08-ai-production-code.md](08-ai-production-code.md)：可观测、回滚这些生产级要求与 OS 的横切议题同源
 - [07-java-to-ai-orchestrator.md](07-java-to-ai-orchestrator.md)：12 周路线与 AI infra 方向定位
