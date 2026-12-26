@@ -18,6 +18,7 @@
 > - [10.8 vLLM 必掌握技术点](10.8-vllm-core.md)：PagedAttention/Continuous Batching/量化/服务化，Java 转 AI 的推理部署清单
 > - [10.9 CUDA 必掌握技术点](10.9-cuda-core.md)：GPU 并行模型/线程索引/内存层次/最小例子，Java 转 AI 的底层并行模型
 > - [10.10 Triton 必掌握技术点](10.10-triton-core.md)：用 Python 写 GPU kernel 的编译器，CUDA 的「自动挡」对照，PyTorch 2.0 底层后端
+> - [10.11 大模型 × CUDA：三堵墙](10.11-llm-cuda-roofline.md)：把 10.7/10.8/10.9 接起来——算子调用链、roofline（prefill 拼算力/decode 拼带宽）、显存与 KV 账本
 
 ## 0. 怎么读这份版图
 
@@ -442,7 +443,7 @@ DMA 发中断（通知 CPU「搬完了」）
 
 ## 相关笔记
 
-- **本专题子笔记**：[10.0 计算机组成结构](10.0-computer-architecture.md) · [10.1 进程线程调度](10.1-process-thread-scheduler.md) · [10.2 虚拟内存](10.2-virtual-memory.md) · [10.3 隔离与安全](10.3-isolation-security.md) · [10.4 存储与 I/O](10.4-storage-io.md) · [10.5 中间件到 Linux 底层](10.5-middleware-to-linux.md) · [10.6 网络栈深挖](10.6-network-stack-deep-dive.md) · [10.7 PyTorch 必学技术点](10.7-pytorch-core.md) · [10.8 vLLM 必掌握技术点](10.8-vllm-core.md) · [10.9 CUDA 必掌握技术点](10.9-cuda-core.md) · [10.10 Triton 必掌握技术点](10.10-triton-core.md)
+- **本专题子笔记**：[10.0 计算机组成结构](10.0-computer-architecture.md) · [10.1 进程线程调度](10.1-process-thread-scheduler.md) · [10.2 虚拟内存](10.2-virtual-memory.md) · [10.3 隔离与安全](10.3-isolation-security.md) · [10.4 存储与 I/O](10.4-storage-io.md) · [10.5 中间件到 Linux 底层](10.5-middleware-to-linux.md) · [10.6 网络栈深挖](10.6-network-stack-deep-dive.md) · [10.7 PyTorch 必学技术点](10.7-pytorch-core.md) · [10.8 vLLM 必掌握技术点](10.8-vllm-core.md) · [10.9 CUDA 必掌握技术点](10.9-cuda-core.md) · [10.10 Triton 必掌握技术点](10.10-triton-core.md) · [10.11 大模型 × CUDA 三堵墙](10.11-llm-cuda-roofline.md)
 - [09-database-catalog.md](09-database-catalog.md)：数据存储侧的选型地图
 - [08-ai-production-code.md](08-ai-production-code.md)：可观测、回滚这些生产级要求与 OS 的横切议题同源
 - [07-java-to-ai-orchestrator.md](07-java-to-ai-orchestrator.md)：12 周路线与 AI infra 方向定位
