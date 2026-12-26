@@ -25,42 +25,42 @@
 - **是什么**：用「能不能回一个我刚发的随机值」来证明「你是不是真的在那个地址/身份上」。
 - **为什么**：身份/地址可以被伪造（伪造源 IP、谎报手机号），但「收得到发往该地址的包」这件事伪造不了。
 - **典型实例**：QUIC 路径验证（PATH_CHALLENGE/RESPONSE）、TCP SYN Cookie、K8s liveness/readiness 探针、健康检查/心跳、短信/邮箱验证码。
-- **出处**：[12.3 §4.4.1](12.3-transport-deepdive.md)、[41 §5.2](41-idempotency-anti-fraud.md)、[12 §2 横切议题 4](12-network-research-map.md)
+- **出处**：[12.3 §4.4.1](network/12.3-transport-deepdive.md)、[41 §5.2](distributed/41-idempotency-anti-fraud.md)、[12 §2 横切议题 4](network/12-network-research-map.md)
 
 ### 2. 身份与地址解耦
 
 - **是什么**：把「身份」（稳定标识）和「地址」（会变的位置）分开，用稳定标识当「钥匙」。
 - **为什么**：移动/云原生时代地址天然会变（切网、Pod 重建、实例扩缩），用会变的地址当身份，身份就跟着一起丢。
 - **典型实例**：QUIC 连接 ID、IPv6 地址+接口 ID、K8s Service 名+Pod IP、微服务服务发现+实例地址、JWT token 标识会话（IP 只是来源）。
-- **出处**：[12.3 §4.4](12.3-transport-deepdive.md)
+- **出处**：[12.3 §4.4](network/12.3-transport-deepdive.md)
 
 ### 3. 渐进增强 + 可回退
 
 - **是什么**：先保证旧路径可用，新路径是加分项，随时能退回去。
 - **为什么**：升级/切换总有风险，「回不去的升级」一旦出问题就是事故。
 - **典型实例**：HTTP/3 回退 HTTP/2（Alt-Svc + Happy Eyeballs + 连接池共存）、灰度发布、蓝绿部署、降级开关、调新模型/接新工具时的超时降级。
-- **出处**：[12.4 §1.5](12.4-http-protocol-family.md)
+- **出处**：[12.4 §1.5](network/12.4-http-protocol-family.md)
 
 ### 4. 幂等 / 写操作闸门
 
 - **是什么**：同一操作重复执行多次，结果和一次一样；写操作（尤其是资金/库存/订单）必须设闸门。
 - **为什么**：分布式里「只执行一次」不存在——网络重试、MQ 重投、用户连点、故障重放都会造成重复。
 - **典型实例**：幂等键 + 状态机、数据库唯一约束、乐观锁、0-RTT 只用于幂等请求、Agent 工具写操作闸门。
-- **出处**：[41](41-idempotency-anti-fraud.md)、[08](08-ai-production-code.md)、[12.3 §4.1](12.3-transport-deepdive.md)
+- **出处**：[41](distributed/41-idempotency-anti-fraud.md)、[08](ai/08-ai-production-code.md)、[12.3 §4.1](network/12.3-transport-deepdive.md)
 
 ### 5. 超时-重试-幂等-退避
 
 - **是什么**：网络不可靠，应用必须在不可靠之上给出「可靠」语义——超时、重试、幂等、连接池、DNS 缓存本质是同一问题在不同层次的名字。
 - **为什么**：把 Agent/分布式系统当成一个分布式系统来治理，网络层直觉就是护城河。
 - **典型实例**：指数退避 + 抖动 + 重试预算 + 幂等键，否则一次抖动被重试放大成雪崩。
-- **出处**：[12.6](12.6-app-layer-networking.md)、[12 §1.3](12-network-research-map.md)、[07](07-java-to-ai-orchestrator.md)
+- **出处**：[12.6](network/12.6-app-layer-networking.md)、[12 §1.3](network/12-network-research-map.md)、[07](ai/07-java-to-ai-orchestrator.md)
 
 ### 6. 分片 + 副本
 
 - **是什么**：分片（数据不同）撑容量，副本（数据相同）保可用——「Group 之间是分片，Group 内部是副本」。
 - **为什么**：单机容量和可靠性都有上限，横向扩展必须同时回答「数据怎么切」和「数据怎么备份」。
 - **典型实例**：分库分表、分布式存储、FastDFS Group 内外关系。
-- **出处**：[32](32-sharding-database-table.md)、[33](33-distributed-storage.md)、[34](34-fastdfs.md)
+- **出处**：[32](distributed/32-sharding-database-table.md)、[33](distributed/33-distributed-storage.md)、[34](distributed/34-fastdfs.md)
 
 ### 7. 技术框架 = OS + 网络上的封装
 
@@ -68,7 +68,7 @@
 - **为什么**：① 抓住不变的才能驾驭多变的；② 框架的「坑」几乎都在底层（超时、连接池耗尽、TIME_WAIT、内存泄漏、上下文切换风暴，本质都是 OS/网络问题的投影）；③ AI 时代这个规律更强——RDMA、eBPF、DPU 看着新，本质还是「OS 把活下沉到硬件 + 网络做无损」，封装层只是又厚了一层。
 - **典型实例**：Netty=epoll+非阻塞 I/O；Tomcat=线程+上下文切换；K8s CNI=overlay/VXLAN+命名空间；Redis/Kafka=内存管理+网络协议+磁盘 I/O；gRPC=HTTP/2 分帧+TCP+Protobuf；LLM 推理服务=RDMA+内核旁路+GPU 驱动。
 - **用法**：每学一个新框架/技术，强制问一句「它底层是 OS 的什么 + 网络的什么」，把答案记回笔记——学过一次 gRPC 的「HTTP/2+TCP+Protobuf」，再学 Dubbo/Thrift 就是「换个壳」。
-- **出处**：[12 网络专题](12-network-research-map.md)、[10 OS 专题](10-os-research-map.md)、[11 K8s 专题](11-kubernetes-ecosystem-stack.md)
+- **出处**：[12 网络专题](network/12-network-research-map.md)、[10 OS 专题](os/10-os-research-map.md)、[11 K8s 专题](container/11-kubernetes-ecosystem-stack.md)
 
 ---
 
@@ -81,5 +81,5 @@
 ## 相关笔记
 
 - [README.md](README.md)：全库索引
-- [12-network-research-map.md](12-network-research-map.md)：横切议题（原则的「网络侧」集中体现）
-- [07-java-to-ai-orchestrator.md](07-java-to-ai-orchestrator.md)：转型路线总纲
+- [12-network-research-map.md](network/12-network-research-map.md)：横切议题（原则的「网络侧」集中体现）
+- [07-java-to-ai-orchestrator.md](ai/07-java-to-ai-orchestrator.md)：转型路线总纲
