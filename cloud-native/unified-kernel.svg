@@ -1,0 +1,31 @@
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,'Segoe UI',sans-serif">
+  <text x="24" y="34" font-size="19" font-weight="700" fill="#1f2933">三方向统一内核 + 与你 Java 经验的映射</text>
+
+  <!-- 三方向 -->
+  <rect x="24" y="56" width="200" height="86" rx="10" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="36" y="80" font-size="13.5" font-weight="700" fill="#b91c1c">DRA</text>
+  <text x="36" y="100" font-size="12" fill="#374151">管「卡怎么分」</text>
+  <text x="36" y="120" font-size="11.5" fill="#6b7280">调度层 · 声明式 GPU</text>
+  <rect x="240" y="56" width="200" height="86" rx="10" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="252" y="80" font-size="13.5" font-weight="700" fill="#92400e">llm-d</text>
+  <text x="252" y="100" font-size="12" fill="#374151">管「算怎么省」</text>
+  <text x="252" y="120" font-size="11.5" fill="#6b7280">推理层 · KV 缓存复用</text>
+  <rect x="456" y="56" width="200" height="86" rx="10" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="468" y="80" font-size="13.5" font-weight="700" fill="#14532d">Agent 运行时</text>
+  <text x="468" y="100" font-size="12" fill="#374151">管「Agent 怎么跑」</text>
+  <text x="468" y="120" font-size="11.5" fill="#6b7280">执行层 · 状态/计算分离</text>
+
+  <!-- 统一内核 -->
+  <rect x="24" y="164" width="632" height="60" rx="10" fill="#f9fafb" stroke="#e5e7eb"/>
+  <text x="40" y="188" font-size="13.5" font-weight="700" fill="#111827">统一内核</text>
+  <text x="40" y="210" font-size="12.5" fill="#374151">声明式（终态+reconcile）＋ 状态与计算分离 ＋ 让昂贵资源别闲着（利用率=利润）</text>
+
+  <!-- 映射表 -->
+  <text x="24" y="254" font-size="14" font-weight="700" fill="#111827">与你 Java 6 年经验的映射（不是学新东西，是搬旧内功）</text>
+  <rect x="24" y="268" width="632" height="132" rx="8" fill="#fff" stroke="#e5e7eb"/>
+  <text x="40" y="292" font-size="12.5" fill="#111827">DRA 调度/分片 → 线程池、连接池、负载均衡</text>
+  <text x="40" y="314" font-size="12.5" fill="#111827">llm-d 粘性路由 vs 均衡 → 「局部性 vs 均衡」的经典矛盾（缓存设计）</text>
+  <text x="40" y="336" font-size="12.5" fill="#111827">Agent 状态/计算分离 → 虚拟内存 swap + 线程池复用（你的 10.1/10.2）</text>
+  <text x="40" y="358" font-size="12.5" fill="#111827">DRA「承诺 vs 强制」→ 资源配额 vs 运行时限流（你天天做的治理）</text>
+  <text x="40" y="380" font-size="12.5" fill="#6b7280">结论：这三个方向是「分布式系统内功」搬到「资源更贵、约束更硬」的新战场。</text>
+</svg>

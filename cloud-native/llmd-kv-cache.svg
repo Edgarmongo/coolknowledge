@@ -1,0 +1,49 @@
+<svg viewBox="0 0 680 560" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,'Segoe UI',sans-serif">
+  <text x="24" y="34" font-size="19" font-weight="700" fill="#1f2933">llm-d：Kubernetes 原生推理栈，KV 缓存复用是灵魂</text>
+
+  <!-- 核心组件 -->
+  <text x="24" y="62" font-size="14" font-weight="700" fill="#111827">核心组件</text>
+  <rect x="24" y="74" width="200" height="66" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="36" y="96" font-size="12.5" font-weight="700" fill="#b91c1c">InferencePool</text>
+  <text x="36" y="114" font-size="11.5" fill="#374151">模型服务 Pod 集合</text>
+  <text x="36" y="130" font-size="11.5" fill="#6b7280">（prefill/decode 分池）</text>
+  <rect x="234" y="74" width="200" height="66" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="246" y="96" font-size="12.5" font-weight="700" fill="#92400e">EndpointPicker</text>
+  <text x="246" y="114" font-size="11.5" fill="#374151">可插拔智能 LB</text>
+  <text x="246" y="130" font-size="11.5" fill="#6b7280">发现→过滤→打分→选择</text>
+  <rect x="444" y="74" width="200" height="66" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="456" y="96" font-size="12.5" font-weight="700" fill="#14532d">KV-Cache Indexer</text>
+  <text x="456" y="114" font-size="11.5" fill="#374151">订阅 KVEvents</text>
+  <text x="456" y="130" font-size="11.5" fill="#6b7280">维护近实时缓存索引</text>
+
+  <!-- 调度周期 -->
+  <text x="24" y="170" font-size="14" font-weight="700" fill="#111827">EPP 调度周期</text>
+  <rect x="24" y="182" width="632" height="40" rx="8" fill="#f9fafb" stroke="#e5e7eb"/>
+  <text x="60" y="206" font-size="13" fill="#111827">端点发现</text>
+  <text x="200" y="206" font-size="16" fill="#94a3b8">→</text>
+  <text x="220" y="206" font-size="13" fill="#111827">过滤</text>
+  <text x="360" y="206" font-size="16" fill="#94a3b8">→</text>
+  <text x="380" y="206" font-size="13" fill="#111827">打分</text>
+  <text x="520" y="206" font-size="16" fill="#94a3b8">→</text>
+  <text x="540" y="206" font-size="13" fill="#111827">选择</text>
+
+  <!-- 核心：粘性路由 -->
+  <text x="24" y="252" font-size="14" font-weight="700" fill="#111827">灵魂：「Sticky Until Saturated」token 感知路由</text>
+  <rect x="24" y="264" width="632" height="120" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+  <text x="40" y="288" font-size="12.5" fill="#111827">优先把请求留在「已缓存其前缀」的端点（prefix-cache-affinity + token-load）</text>
+  <text x="40" y="310" font-size="12.5" fill="#111827">当端点负载超过阈值（peakPrefillThroughput / maxTTFTPenaltyMs）→ 触发 load_override</text>
+  <text x="40" y="332" font-size="12.5" fill="#111827">把请求「溢出」到更空闲的端点，宁可牺牲缓存命中也不打垮热点</text>
+  <text x="40" y="356" font-size="12.5" fill="#6b7280">官方口径：prefill-bound 场景相比轮询维持 2–3 倍吞吐；精确前缀感知下「响应快 57 倍、吞吐翻倍」</text>
+
+  <!-- 分层卸载 -->
+  <text x="24" y="414" font-size="14" font-weight="700" fill="#111827">分层 KV 卸载（三级层次）+ P2P 共享</text>
+  <rect x="24" y="426" width="400" height="92" rx="8" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="36" y="448" font-size="12.5" fill="#111827">GPU 显存（热）→ CPU DRAM（温）→ 磁盘/对象存储（冷）</text>
+  <text x="36" y="470" font-size="12.5" fill="#374151">对接 vLLM OffloadingConnector、LMCache、Mooncake</text>
+  <text x="36" y="492" font-size="12.5" fill="#6b7280">H100 高并发下相比仅 GPU 有 13.9 倍吞吐提升</text>
+  <rect x="436" y="426" width="220" height="92" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="448" y="448" font-size="12.5" font-weight="700" fill="#1e3a8a">P2P KV 共享（实验）</text>
+  <text x="448" y="470" font-size="11.5" fill="#374151">前缀在 peer 的 CPU 层</text>
+  <text x="448" y="490" font-size="11.5" fill="#6b7280">路由到空闲端点后经 NIXL</text>
+  <text x="448" y="508" font-size="11.5" fill="#6b7280">从 peer 拉取（不占 GPU）</text>
+</svg>

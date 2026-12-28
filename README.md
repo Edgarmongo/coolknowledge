@@ -15,7 +15,7 @@
 | 操作系统 | `os/` | 六大子系统 + 前沿方向，含 AI 底层（CUDA/PyTorch） | 13 | 🟢 长期（骨架）／🟡（PyTorch/vLLM 写法） |
 | 网络 | `network/` | 六层版图 + 数据中心/AI 网络 + 可观测 | 11 | 🟢 长期（协议）／🟡（具体排障工具） |
 | 容器与编排 | `container/` | K8s 生态 + Docker + Go + Linux 运维 | 5 | 🟡 中期 |
-| 云原生与云计算 | `cloud-native/` | 概念辨析 + 2026 前沿（GPU 调度/推理栈/Agent 运行时） | 1 | 🟢 长期（范式）／🔴（快照） |
+| 云原生与云计算 | `cloud-native/` | 概念辨析 + 2026 前沿（GPU 调度/推理栈/Agent 运行时） | 4 | 🟢 长期（范式）／🔴（快照） |
 | Java 后端技术栈 | `java/` | 数据库/Spring/JDK/容器基线 | 5 | 🔴 易过时（版本坐标）／🟡（原理） |
 | 分布式系统 | `distributed/` | 分布式六问题 + 各子主题方案 | 20 | 🟢 长期（理论）／🟡（具体选型） |
 | 安全 | `security/` | 认证授权/加密 + 数据脱敏 | 2 | 🟢 长期（原理）／🟡（框架实现） |
@@ -82,6 +82,9 @@
 ### 云原生与云计算（`cloud-native/`）
 
 - [45-cloud-native-map.md](cloud-native/45-cloud-native-map.md) — **云原生与云计算：概念辨析 + 2026 值得研究的方向**：云计算「租机器」vs 云原生「按云的脾气写程序」的载体/用法分离 + 云原生六支柱 + 已从「应用平台」转向「AI 基础设施」+ 六大方向（GPU 调度 DRA / LLM 推理效率栈 / Agent 运行时 / eBPF / 可观测第四信号 / Wasm）+ Java 转型优先级
+  - [45.1-dra-gpu-scheduling.md](cloud-native/45.1-dra-gpu-scheduling.md) — **DRA：GPU 从「数卡」到「按属性申请」**：四个核心对象（ResourceSlice/Claim/ClaimTemplate/Class）+ v1.31→v1.36 演进 + 「承诺跟踪器 vs 强制器」分界（DRA 管调度、HAMi-core 管运行时）
+  - [45.2-llm-d-inference.md](cloud-native/45.2-llm-d-inference.md) — **LLM 推理效率栈：KV 缓存复用是灵魂**：前缀缓存约 10 倍成本差 + 会话感知路由 + 「粘性 vs 均衡」的 Sticky-Until-Saturated 权衡
+  - [45.3-agent-runtime.md](cloud-native/45.3-agent-runtime.md) — **Agent 运行时：状态与计算分离**：Actor/Worker 模型（虚拟内存快照 + 线程池复用）+ gVisor/Kata 安全隔离 + Agent Substrate vs Agent Sandbox 两条路线
 
 ### Java 后端技术栈（`java/`）
 
