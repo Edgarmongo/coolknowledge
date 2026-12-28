@@ -2,7 +2,7 @@
 
 本目录沉淀与 Agent 开发、AI Native 相关的概念笔记，与 `E:\aitools\mycodes\agents` 中的代码互为配套。
 
-> 笔记按**专题 → 子专题**两层组织，共 10 个专题。文件名仍保留原有编号（00~44），方便与旧链接、历史提交对应。
+> 笔记按**专题 → 子专题**两层组织，共 11 个专题。文件名仍保留原有编号（00~45），方便与旧链接、历史提交对应。
 
 ## 专题总览
 
@@ -15,6 +15,7 @@
 | 操作系统 | `os/` | 六大子系统 + 前沿方向，含 AI 底层（CUDA/PyTorch） | 13 | 🟢 长期（骨架）／🟡（PyTorch/vLLM 写法） |
 | 网络 | `network/` | 六层版图 + 数据中心/AI 网络 + 可观测 | 11 | 🟢 长期（协议）／🟡（具体排障工具） |
 | 容器与编排 | `container/` | K8s 生态 + Docker + Go + Linux 运维 | 5 | 🟡 中期 |
+| 云原生与云计算 | `cloud-native/` | 概念辨析 + 2026 前沿（GPU 调度/推理栈/Agent 运行时） | 1 | 🟢 长期（范式）／🔴（快照） |
 | Java 后端技术栈 | `java/` | 数据库/Spring/JDK/容器基线 | 5 | 🔴 易过时（版本坐标）／🟡（原理） |
 | 分布式系统 | `distributed/` | 分布式六问题 + 各子主题方案 | 20 | 🟢 长期（理论）／🟡（具体选型） |
 | 安全 | `security/` | 认证授权/加密 + 数据脱敏 | 2 | 🟢 长期（原理）／🟡（框架实现） |
@@ -77,6 +78,10 @@
 - [13-go-and-kubernetes.md](container/13-go-and-kubernetes.md) — **Go 语言和 Kubernetes 是什么关系**：K8s 由 Go 写成 + 生态默认语言 + 互相成就 + 边界在 API 不在语言 + Java 转 Go 速成
 - [39-linux-versions.md](container/39-linux-versions.md) — **Linux 生态版本清单与重点学习版本**：Debian/RedHat 两大血统 + 服务器发行版清单 + 内核 LTS vs 主线 + 重点标注(Ubuntu/Rocky/Alpine/openEuler)
 - [40-linux-server-init.md](container/40-linux-server-init.md) — **服务器发行版选型 + 初始化实操清单**：SSH加固/防火墙/自动更新/systemd托管/日志轮转 + Ubuntu vs Alpine 部署差异 + 上线自检
+
+### 云原生与云计算（`cloud-native/`）
+
+- [45-cloud-native-map.md](cloud-native/45-cloud-native-map.md) — **云原生与云计算：概念辨析 + 2026 值得研究的方向**：云计算「租机器」vs 云原生「按云的脾气写程序」的载体/用法分离 + 云原生六支柱 + 已从「应用平台」转向「AI 基础设施」+ 六大方向（GPU 调度 DRA / LLM 推理效率栈 / Agent 运行时 / eBPF / 可观测第四信号 / Wasm）+ Java 转型优先级
 
 ### Java 后端技术栈（`java/`）
 
