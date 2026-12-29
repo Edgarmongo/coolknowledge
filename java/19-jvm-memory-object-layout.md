@@ -132,6 +132,104 @@ JVM 内部把「对象」拆成两个东西：
 
 ---
 
+## 2.4 源码印证：HotSpot 的 `markWord.hpp`（对象头的「位布局真身」）
+
+> 上面讲的「对象头分 Mark Word / Klass Pointer」不是空谈，它在 HotSpot 源码里是**精确到位**的。核心文件是 `src/hotspot/share/oops/markWord.hpp`（历史版本叫 `markOop.hpp`）。文件头注释直接给出了 64 位对象头的**位布局图**：
+
+```cpp
+// src/hotspot/share/oops/markWord.hpp 文件头注释（节选）
+// Bit-format of an object header (most significant first, big endian layout below):
+//  64 bits:
+//  --------
+//  unused:25 hash:31 -->| unused_gap:1 age:4 biased_lock:1 lock:2 (normal object)
+//  JavaThread*:54 epoch:2 unused_gap:1 age:4 biased_lock:1 lock:2 (biased object)
+```
+
+**逐字段解读**（这是理解「Mark Word 复用」的钥匙）：
+
+| 字段 | 位数 | 含义 |
+|---|---|---|
+| `lock` | 2 | **最低 2 位**，锁状态标志（`00`锁/`01`无锁/`10`monitor/`11`GC标记） |
+| `biased_lock` | 1 | 是否偏向锁 |
+| `age` | 4 | GC 分代年龄（最大 15，这就是「晋升阈值默认 15」的出处） |
+| `unused_gap` | 1 | 对齐填充位 |
+| `hash` | 31 | 身份哈希码（`identityHashCode`） |
+| `unused` | 25 | 未用 |
+| （偏向锁态） | 54 | `JavaThread*`：偏向锁持有的线程指针 |
+
+**锁状态值**在源码里是几个枚举常量：
+
+```cpp
+enum { locked_value = 0,    // 00 重量级锁/轻量级锁（指向锁记录或 monitor）
+       unlocked_value = 1,  // 01 无锁
+       monitor_value = 2,   // 10 指向 ObjectMonitor（重量级）
+       marked_value = 3,    // 11 GC 标记
+       biased_lock_pattern = 5 };  // 101 偏向锁模式
+```
+
+**关键源码函数**（都在 `markWord.hpp`）：
+- `prototype()`：返回初始 markWord（`no_hash | no_lock`），即对象刚 `new` 出来时的「无锁、无哈希」状态。
+- `has_bias_pattern()`：判断是否偏向锁（`mask_bits(value(), biased_lock_mask) == biased_lock_pattern`）。
+- `encode(ObjectMonitor* monitor)`：把对象头编码成「指向 monitor + monitor 标记」——这是重量级锁的形态。
+- `age()` / `set_age()`：读写 GC 年龄。
+
+> **为什么这印证了「Mark Word 多角色复用」**：注意 `unused:25 hash:31` 和 `JavaThread*:54` 是**同一块 8 字节内存的两种解释**——无锁时它存 hash，偏向锁时它存线程指针。这正是 §3 要讲的「一块内存反复改写语义」的源码级证据。
+
+### 2.5 源码印证：`oopDesc` 与对象布局
+
+对象本身的布局在 `src/hotspot/share/oops/oop.hpp` 的 `oopDesc` 类里定义。`oopDesc` 就是「堆里每个对象」的 C++ 表示：
+
+```cpp
+// src/hotspot/share/oops/oop.hpp（概念示意，字段顺序为：mark word → klass 指针 → 实例数据）
+class oopDesc {
+ private:
+  volatile markWord _mark;   // ① 对象头 Mark Word（8 字节）
+  union _metadata {
+    Klass*      _klass;      // ② 类型指针（压缩后 4 字节）
+    narrowKlass _compressed_klass;
+  } _metadata;
+  // ③ 实例数据紧随其后，由具体子类（instanceOopDesc / arrayOopDesc）定义
+};
+```
+
+> `_mark` 就是 §2.1 里的「对象头」，`_klass` 就是「类型指针」，实例数据则是 `instanceOopDesc`（普通对象）或 `arrayOopDesc`（数组）在 `_metadata` 之后追加的字段。这和 §2.1 的三段式布局一一对应。
+
+### 2.6 源码印证：Linux 缺页处理——为什么「对象分配」最终落到 OS
+
+> 前面说过「TLAB 分配对象很快」，但对象真正「落到物理内存」，最终要经过 Linux 的**缺页处理**。这是 JVM 和 OS 的交界点。核心链路（`arch/x86/mm/fault.c` + `mm/memory.c`）：
+
+```c
+// ① x86 缺页入口（arch/x86/mm/fault.c）
+void do_user_addr_fault(struct pt_regs *regs, ...) {
+    // ... 找到发生缺页的虚拟地址 address
+    fault = handle_mm_fault(vma, address, flags, regs);   // 交给通用层
+}
+
+// ② 通用缺页处理（mm/memory.c）
+vm_fault_t handle_mm_fault(struct vm_area_struct *vma, unsigned long address, ...) {
+    return __handle_mm_fault(vma, address, flags, regs);  // 逐层建页表
+}
+
+// ③ 真正分配页表项、处理缺页（mm/memory.c）
+static vm_fault_t __handle_mm_fault(...) {
+    // pgd → p4d → pud → pmd → pte 逐层找/建页表
+    // ...
+    return handle_pte_fault(&vmf);   // 最后一层：处理具体缺页类型
+}
+
+// ④ 按缺页类型分派（mm/memory.c）
+static vm_fault_t handle_pte_fault(...) {
+    // 调 do_fault()，里面再分三种：
+    //   do_read_fault()   —— 只读缺页（映射文件/零页）
+    //   do_cow_fault()    —— 写时复制（Copy-On-Write）
+    //   do_shared_fault() —— 共享映射
+}
+```
+
+> **关键洞察（可迁移性）**：JVM 的 `new` 对象，最终是「一次缺页 → Linux 分配物理页 → 建立虚拟地址到物理页的映射」。这就是 `os/10.2 虚拟内存` 里讲的「页表 + 缺页」在 JVM 场景的**真实落地**——JVM 的「堆」不是一块 OS 提前锁死的物理内存，而是一块「按需（缺页时）才真正分配物理页」的虚拟地址空间。
+
+---
+
 ## 3. Mark Word 与锁：一块内存的「多角色复用」
 
 Mark Word 是 Java 并发最精巧的设计之一——**它是一块会被「反复改写语义」的内存**：

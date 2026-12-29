@@ -138,6 +138,130 @@ AQS 是 **`ReentrantLock`、`Semaphore`、`CountDownLatch`、`ReentrantReadWrite
 
 > **可迁移性检验**：Go 的 `sync.Mutex`（也是「状态 + 等待队列 + 原子 CAS」）、Rust 的 `std::sync::Mutex`、数据库的「行锁 + 锁等待队列」，底层都是**「一个状态 + 一个等待队列 + 一个原子操作」**这同一套骨架。AQS 是这个原则在 Java 里的集大成实现。
 
+### 4.4 源码印证：`synchronized` 的锁升级在 `synchronizer.cpp` 里
+
+> 前面说「锁是逐步升级的」，这在 HotSpot 源码里有明确的函数调用链。核心文件是 `src/hotspot/share/runtime/synchronizer.cpp`：
+
+```cpp
+// ① 快速加锁入口（src/hotspot/share/runtime/synchronizer.cpp）
+void ObjectSynchronizer::fast_enter(Handle obj, BasicLock* lock,
+                                    bool attempt_rebias, TRAPS) {
+  if (UseBiasedLocking) {                       // 偏向锁开启时
+    if (!SafepointSynchronize::is_at_safepoint()) {
+      BiasedLocking::Condition cond =
+          BiasedLocking::revoke_and_rebias(obj, attempt_rebias, THREAD);
+      if (cond == BiasedLocking::BIAS_REVOKED_AND_REBIASED) {
+        return;                                 // 偏向成功，直接返回（零原子操作）
+      }
+    }
+  }
+  slow_enter(obj, lock, THREAD);               // 偏向失败 → 走慢路径（CAS 轻量级锁）
+}
+
+// ② 慢路径：先尝试 CAS 上「轻量级锁」（栈锁 stack-locking）
+void ObjectSynchronizer::slow_enter(Handle obj, BasicLock* lock, TRAPS) {
+  markWord mark = obj->mark();
+  if (mark.is_neutral()) {                     // 无锁状态
+    lock->set_displaced_header(mark);          // 把原 markWord 存进线程栈的锁记录
+    if (mark == obj->cas_set_mark(markWord::from_pointer(lock), mark)) {
+      return;                                  // CAS 成功 → 轻量级锁，无阻塞
+    }
+    // CAS 失败（有竞争）→ 落到下面的 inflate
+  }
+  // 竞争激烈 → 膨胀成重量级锁（ObjectMonitor）
+  ObjectMonitor* m = inflate(THREAD, obj(), inflate_cause_monitor_enter);
+  m->enter(THREAD);                            // 进入 monitor（可能阻塞）
+}
+
+// ③ inflate：把对象从「轻量级锁」升级成「重量级锁」
+// 关键：把对象头的 markWord 换成「指向 ObjectMonitor 的指针 + monitor 标记」
+//（对应 19 号笔记 markWord.hpp 里的 encode(ObjectMonitor*)）
+```
+
+> **这段源码印证了什么**：
+> - `fast_enter` 里 `UseBiasedLocking` 分支 → 偏向锁（注意：**JDK 15 起 `UseBiasedLocking` 默认关闭**，所以现代 JVM 上来就跳过这步，直接 CAS 轻量级锁）。
+> - `slow_enter` 里 `is_neutral()` + `cas_set_mark()` → 轻量级锁（CAS 自旋，无 OS 阻塞）。
+> - `inflate()` → 重量级锁（升级到 OS 级 ObjectMonitor）。
+> - 这就是「无锁 → 偏向锁 → 轻量级锁（CAS）→ 重量级锁（Monitor）」的**完整源码证据链**。
+
+### 4.5 源码印证：AQS 的「一个 state + 一个队列 + 一个 CAS」
+
+> AQS 是 `java.util.concurrent.locks.AbstractQueuedSynchronizer`，源码在 `src/java.base/share/classes/java/util/concurrent/locks/AbstractQueuedSynchronizer.java`。它只有三个核心成员：
+
+```java
+// AbstractQueuedSynchronizer.java（Doug Lea 编写）
+public abstract class AbstractQueuedSynchronizer
+    extends AbstractOwnableSynchronizer {
+
+    private transient volatile Node head;   // 等待队列头（FIFO 双向链表）
+    private transient volatile Node tail;   // 等待队列尾
+
+    private volatile int state;             // 同步状态（volatile，语义同可见性）
+
+    // 原子地「比较并交换」state（CAS 的核心）
+    protected final boolean compareAndSetState(int expect, int update) {
+        return STATE.compareAndSet(this, expect, update);  // VarHandle CAS
+    }
+
+    // 获取锁的顶层模板（final，不可覆盖）
+    public final void acquire(int arg) {
+        if (!tryAcquire(arg) &&                        // ① 先乐观地试一次
+            acquireQueued(addWaiter(Node.EXCLUSIVE), arg))  // ② 失败则入队等待
+            selfInterrupt();
+    }
+}
+```
+
+**Doug Lea 在类注释里写的「使用方式」**（最精炼的 AQS 心法）：
+
+```java
+// 摘自 AbstractQueuedSynchronizer 的 Javadoc 注释（官方给出的 Mutex 示例）
+class Mutex {
+    private static class Sync extends AbstractQueuedSynchronizer {
+        // 获取锁：state 从 0 → 1（CAS）
+        protected boolean tryAcquire(int acquires) {
+            assert acquires == 1;
+            if (compareAndSetState(0, 1)) {
+                setExclusiveOwnerThread(Thread.currentThread());
+                return true;
+            }
+            return false;
+        }
+        // 释放锁：state 从 1 → 0
+        protected boolean tryRelease(int releases) {
+            setExclusiveOwnerThread(null);
+            setState(0);
+            return true;
+        }
+    }
+    private final Sync sync = new Sync();
+    public void lock()   { sync.acquire(1); }   // 全部委托给 AQS
+    public void unlock() { sync.release(1); }
+}
+```
+
+> **关键洞察**：`ReentrantLock` 的 `lock()`/`unlock()` 最终只是「实现 `tryAcquire`/`tryRelease` 两个方法，其余排队、阻塞、唤醒全交给 AQS 的 `acquire`/`release`」。**理解了这几十行，你就理解了所有 JUC 锁的共同骨架。**
+
+### 4.6 源码印证：CAS 到底「原子」在哪——从 Unsafe 到 CPU 指令
+
+> CAS 的「原子性」不是 Java 代码保证的，而是一路下沉到 **CPU 指令**。调用链是：
+
+```
+AtomicInteger.incrementAndGet()
+  → Unsafe.compareAndSwapInt(...)          // jdk.internal.misc.Unsafe（native）
+    → HotSpot 的 atomic_linux_x86.cpp       // src/hotspot/os_cpu/linux_x86/
+      → 内联汇编：lock cmpxchg 指令          // CPU 的「锁总线/锁缓存行」原子指令
+```
+
+```cpp
+// src/hotspot/os_cpu/linux_x86/atomic_linux_x86.cpp（概念示意）
+// 最终的 CAS 落到一条带 LOCK 前缀的 cmpxchg 指令：
+//   lock cmpxchgl %reg, (mem)
+// LOCK 前缀保证「读-比较-写」三步在 CPU 缓存一致性协议层面原子完成
+```
+
+> **可迁移性**：`lock cmpxchg` 这条指令是 x86 的硬件原子操作，**和语言无关**——Go 的 `atomic.CompareAndSwapInt32`、Rust 的 `AtomicUsize::compare_exchange`、C++ 的 `std::atomic::compare_exchange_strong`，最终都编译成**同一条 `lock cmpxchg`**。这就是为什么「CAS 是并发世界的公理」——它建立在 CPU 硬件之上，任何语言都绕不开。
+
 ---
 
 ## 5. 一张「并发工具怎么选」的速查

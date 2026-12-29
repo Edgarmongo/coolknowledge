@@ -2,7 +2,7 @@
 
 本目录沉淀与 Agent 开发、AI Native 相关的概念笔记，与 `E:\aitools\mycodes\agents` 中的代码互为配套。
 
-> 笔记按**价值优先级（P0 → P3）→ 专题 → 子专题**三层组织，共 11 个专题、80 篇笔记。文件名保留原有编号（00~45），价值序号（`P0-1` 等）为排序依据，方便一眼看出「时间该投在哪」。
+> 笔记按**价值优先级（P0 → P3）→ 专题 → 子专题**三层组织，共 11 个专题、83 篇笔记。文件名保留原有编号（00~45），价值序号（`P0-1` 等）为排序依据，方便一眼看出「时间该投在哪」。
 
 ## 价值优先级导读（先看这张表）
 
@@ -33,7 +33,7 @@
 | 云原生与云计算 | `cloud-native/` | 概念辨析 + 2026 前沿（GPU 调度/推理栈/Agent 运行时） | 8 | 🟢 长期（范式）／🔴（快照） |
 | 容器与编排 | `container/` | K8s 生态 + Docker + Go + Linux 运维 | 5 | 🟡 中期 |
 | AI 与 Agent | `ai/` | 从 AI Native 概念到写出生产级 Agent | 8 | 🟡 中期 |
-| Java 后端技术栈 | `java/` | JVM 底层（内存模型/对象布局/并发/JMM/字节码/类加载/GC）+ 数据库/Spring/JDK/容器基线（真正的分布式内功在 `distributed/`、`os/`） | 8 | 🟢 长期（JVM 底层原理）／🟡 中期（选型方法论）／🔴（版本坐标） |
+| Java 后端技术栈 | `java/` | JVM 底层（内存模型/对象布局/并发/JMM/字节码/类加载/GC 算法/GC 收集器）+ 版本演进 + 数据库/Spring/JDK/容器基线（真正的分布式内功在 `distributed/`、`os/`） | 11 | 🟢 长期（JVM 底层原理）／🟡 中期（选型方法论）／🔴（版本坐标） |
 | AI 工程 | `ai-engineering/` | Python 栈/HF 模型/AIGC/LLM 应用落地 | 5 | 🔴 易过时（快照）／🟡（方法论） |
 
 ---
@@ -83,7 +83,9 @@
 **Java 后端技术栈（`java/`）**
 - [P1-12 JVM 内存模型与对象布局](java/19-jvm-memory-object-layout.md) — 运行时数据区 + 堆/栈/方法区 + 对象头/OOP-Klass 二分 + Mark Word 锁升级 + 逃逸分析，Java 的物理地基
 - [P1-13 Java 内存模型（JMM）与并发底层](java/20-jmm-concurrency.md) — 可见性/原子性/有序性 + volatile + happens-before + synchronized/CAS/AQS 三层地基
-- [P1-14 字节码、类加载与垃圾回收](java/21-jvm-bytecode-classload-gc.md) — 字节码结构 + 双亲委派 + 可达性分析 + 分代/标记算法 + G1 vs ZGC
+- [P1-14 字节码、类加载与垃圾回收](java/21-jvm-bytecode-classload-gc.md) — 字节码结构 + 双亲委派 + 可达性分析 + 分代/标记算法
+- [P1-15 HotSpot 垃圾收集器详解](java/22-garbage-collectors.md) — 七大收集器（Serial→ZGC 演进链）+ 三色标记 + SATB + Region/RSet/CSet + 选型决策树
+- [P1-16 JVM 垃圾收集算法详解](java/23-gc-algorithms.md) — 标记-清除/复制/整理四种算法的执行过程 + 碎片与分配指针 + 弱分代假设 + Eden/Survivor 布局 + Card Table + TLAB
 
 ### P2 · 工程方法论（抓思路 + 记典型实现）
 
@@ -133,6 +135,7 @@
 **Java 后端技术栈（`java/`）**
 - [P2-34 Python ↔ Java AI 技术栈对照表](java/16-python-java-ai-stack-map.md) — 按角色对照 + 接缝 + 边界（跨栈迁移性极强，转型直接有用）
 - [P2-35 软件常用数据库清单](java/09-database-catalog.md) — 9 个家族 + 选型速查（选型方法论是长期的，非纯快照）
+- [P2-36 JDK 7→21 版本演进历程](java/24-jdk-version-evolution.md) — 三次范式革命（函数式/模块化/并发）+ 逐版本解决了什么 + LTS 选型与升级避坑
 
 ### P3 · 快照 / 具体工具（当「字典」查，定期核对）
 

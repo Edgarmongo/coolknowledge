@@ -127,6 +127,50 @@ public int add(int a, int b) {
 
 > **经典面试/实战点**：`准备` 阶段静态变量是零值，`初始化` 阶段才是你写的初值。这也是「静态变量 + 静态代码块」执行顺序、以及「类什么时候被初始化（首次主动使用）」的根源。
 
+### 2.5 源码印证：双亲委派在 `ClassLoader.loadClass` 里
+
+> 双亲委派不是「文档约定」，而是**写在 JDK 源码的 `loadClass` 方法里**（`src/java.base/share/classes/java/lang/ClassLoader.java`）：
+
+```java
+// java.lang.ClassLoader.java 的 loadClass（JDK 源码，节选+注释）
+protected Class<?> loadClass(String name, boolean resolve)
+        throws ClassNotFoundException {
+    synchronized (getClassLoadingLock(name)) {
+        // ① 先检查「这个类是不是已经被加载过了」
+        Class<?> c = findLoadedClass(name);
+        if (c == null) {
+            try {
+                // ② 委派给父加载器（双亲委派的「委派」动作就在这一行）
+                if (parent != null) {
+                    c = parent.loadClass(name, false);
+                } else {
+                    // 没有父加载器 → 交给 Bootstrap（启动类加载器，C++ 实现）
+                    c = findBootstrapClassOrNull(name);
+                }
+            } catch (ClassNotFoundException e) {
+                // 父加载器也加载不了，忽略异常，继续
+            }
+
+            if (c == null) {
+                // ③ 父加载器加载不了，才自己加载（findClass）
+                c = findClass(name);
+            }
+        }
+        if (resolve) {
+            resolveClass(c);
+        }
+        return c;
+    }
+}
+```
+
+**逐行对应「双亲委派」的三个动作**：
+1. `findLoadedClass(name)` —— 缓存里有没有（避免重复加载）。
+2. `parent.loadClass(name, false)` —— **先问父加载器**（这就是「委派」）。
+3. `findClass(name)` —— 父加载不了，**才自己加载**（`findClass` 通常被 Tomcat 等框架重写，实现「打破委派」）。
+
+> **破坏委派的源码入口**：Tomcat 的 `WebappClassLoaderBase` 会**重写 `loadClass`**（不先委派给父，而是「先自己加载、加载不了再委派父」），这正是 §2.3 里「类隔离」的源码级实现。理解了 `loadClass` 的这三步，你就理解了「为什么重写 `loadClass` 能破坏双亲委派」。
+
 ---
 
 ## 3. 垃圾回收（GC）：JVM 的「自动内存管理」
@@ -150,6 +194,30 @@ GC Roots 有哪些？
 
 > **为什么是「可达性」而不是「引用计数」？** 引用计数（Python 早期用的方式）解决不了**循环引用**（A 引用 B，B 引用 A，计数都不为 0，永远回收不了）。可达性分析从「根」出发遍历引用链，循环引用里谁都到达不了根，自然都被回收。
 
+### 3.1.1 源码印证：GC Roots 在 HotSpot 里是怎么「枚举」的
+
+> 「可达性分析」的 GC Roots 不是抽象概念，HotSpot 在 GC 时**真的要去枚举这些根**。核心在 `src/hotspot/share/gc/shared/` 下的 root 枚举代码。GC Roots 在源码里的对应物（以 G1/ZGC 通用的 `GCIdMark`、`RootScanner` 体系为例）：
+
+| GC Root（概念） | HotSpot 源码里的实际来源 |
+|---|---|
+| 虚拟机栈（栈帧局部变量） | **栈扫描（stack scanning）**：遍历每个线程的 `JavaThread`，读它的栈帧 `Frame`，把栈上的 oop 当根 |
+| 静态变量 | **类元数据扫描**：遍历方法区里的 `Klass`，找 `static` 字段的引用 |
+| 常量 | 运行时常量池里的引用 |
+| JNI 引用 | **JNI handles**：`JNIHandles` 表里的全局引用/局部引用 |
+| synchronized 持有的对象 | **monitor 持有者**：`ObjectMonitor` 里 `_owner` 指向的对象 |
+
+```cpp
+// 概念示意（HotSpot root 枚举的骨架，实际分散在多个文件）
+// GC 时，VM 线程会触发所有 Java 线程到达 safepoint（STW），然后：
+//   1. 扫描所有线程的栈（thread stacks）      → 栈上的引用
+//   2. 扫描 JNI handles                       → JNI 引用
+//   3. 扫描类加载器、方法区静态字段             → 类静态引用
+//   4. 扫描 ObjectMonitor 的 _owner            → 锁持有的对象
+// 这些「根」就是可达性分析的起点。
+```
+
+> **关键洞察**：这就是为什么 **GC 需要 STW（Stop-The-World）**——枚举 GC Roots 时，**必须保证所有线程「冻结」在一致的状态**，否则一个线程正在「往栈里压一个新的局部变量引用」，GC 就会漏掉这个根，导致「活对象被误回收」。这也是 §3.4 要讲的「STW 不可避免」的根源之一。
+
 ### 3.2 怎么「回收」：四种 GC 算法
 
 | 算法 | 思路 | 优点 | 缺点 |
@@ -161,7 +229,11 @@ GC Roots 有哪些？
 
 > **现代 JVM 全是「分代」或「分区」**：年轻代（朝生夕死 → 用标记-复制，快）、老年代（长期存活 → 用标记-整理）。G1/ZGC 更进一步，把堆切成「区域（Region）」，增量回收，减少停顿。
 
+> **想看这四种算法的完整详解**（标记-清除/复制/整理的执行过程、碎片与分配指针、Cheney 复制、弱分代假设、Eden/Survivor 布局、跨代引用 Card Table、TLAB/PLAB）→ 见 [23-gc-algorithms.md](23-gc-algorithms.md)，这是「回收算法」的**专篇**，本笔记只点到为止。
+
 ### 3.3 现代 GC：G1 vs ZGC（怎么选）
+
+> **想看每个收集器的完整详解**（Serial/Parallel/CMS/G1/ZGC/Shenandoah/Epsilon 的算法、并发阶段、三色标记、SATB、选型决策树）→ 见 [22-garbage-collectors.md](22-garbage-collectors.md)，这是 GC 收集器的**总纲**，本笔记只讲「可达性 + 回收算法」这层地基。
 
 | | **G1**（JDK 27 起全环境默认） | **ZGC** |
 |---|---|---|
