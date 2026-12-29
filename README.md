@@ -15,7 +15,7 @@
 | 操作系统 | `os/` | 六大子系统 + 前沿方向，含 AI 底层（CUDA/PyTorch） | 13 | 🟢 长期（骨架）／🟡（PyTorch/vLLM 写法） |
 | 网络 | `network/` | 六层版图 + 数据中心/AI 网络 + 可观测 | 11 | 🟢 长期（协议）／🟡（具体排障工具） |
 | 容器与编排 | `container/` | K8s 生态 + Docker + Go + Linux 运维 | 5 | 🟡 中期 |
-| 云原生与云计算 | `cloud-native/` | 概念辨析 + 2026 前沿（GPU 调度/推理栈/Agent 运行时） | 4 | 🟢 长期（范式）／🔴（快照） |
+| 云原生与云计算 | `cloud-native/` | 概念辨析 + 2026 前沿（GPU 调度/推理栈/Agent 运行时） | 8 | 🟢 长期（范式）／🔴（快照） |
 | Java 后端技术栈 | `java/` | 数据库/Spring/JDK/容器基线 | 5 | 🔴 易过时（版本坐标）／🟡（原理） |
 | 分布式系统 | `distributed/` | 分布式六问题 + 各子主题方案 | 20 | 🟢 长期（理论）／🟡（具体选型） |
 | 安全 | `security/` | 认证授权/加密 + 数据脱敏 | 2 | 🟢 长期（原理）／🟡（框架实现） |
@@ -85,6 +85,10 @@
   - [45.1-dra-gpu-scheduling.md](cloud-native/45.1-dra-gpu-scheduling.md) — **DRA：GPU 从「数卡」到「按属性申请」**：四个核心对象（ResourceSlice/Claim/ClaimTemplate/Class）+ v1.31→v1.36 演进 + 「承诺跟踪器 vs 强制器」分界（DRA 管调度、HAMi-core 管运行时）
   - [45.2-llm-d-inference.md](cloud-native/45.2-llm-d-inference.md) — **LLM 推理效率栈：KV 缓存复用是灵魂**：前缀缓存约 10 倍成本差 + 会话感知路由 + 「粘性 vs 均衡」的 Sticky-Until-Saturated 权衡
   - [45.3-agent-runtime.md](cloud-native/45.3-agent-runtime.md) — **Agent 运行时：状态与计算分离**：Actor/Worker 模型（虚拟内存快照 + 线程池复用）+ gVisor/Kata 安全隔离 + Agent Substrate vs Agent Sandbox 两条路线
+  - [45.4-ebpf-kernel-security.md](cloud-native/45.4-ebpf-kernel-security.md) — **eBPF：内核级执行与安全面**：Cilium/Tetragon 分工 + BPF 程序签名（Linux 6.18「间接签名」装载器）
+  - [45.5-observability-fourth-signal.md](cloud-native/45.5-observability-fourth-signal.md) — **可观测第四信号 + AI 可观测性**：Profiles 第四信号（答「哪个函数在跑」）+ AI 指标族（客户端级已定 vs 服务端基础设施仍在提案）
+  - [45.6-wasm-component-model.md](cloud-native/45.6-wasm-component-model.md) — **WebAssembly 组件模型 / 边缘函数**：WASI 0.3 原生 async + 边缘/沙箱/插件三场景 + 能力安全（容器补充而非替代）
+  - [45.7-gitops-workflow.md](cloud-native/45.7-gitops-workflow.md) — **GitOps 工作流**：一条链路（CI 出镜像 → infra 走 PR → 控制器收敛）+ 三个场景（自愈/灾备/多环境），§0.3 声明式的交付环节实战
 
 ### Java 后端技术栈（`java/`）
 
